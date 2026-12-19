@@ -80,12 +80,14 @@ IMPORTANT RULES:
 4. Use the knowledge graph to explain relationships
    between systems, resources, roles and actors.
 5. Mention relevant entity names from the graph context.
-6. Include supporting chunk URNs in your answer
+6. Cite graph entities using their exact URNs from the
+   supplied graph context, in the format [Entity: entity_urn].
+7. Never invent or modify an entity URN.
+8. Include supporting chunk URNs in your answer
    using the format [Source: chunk_urn].
-7. Distinguish explicitly stated permissions from
+9. Distinguish explicitly stated permissions from
    permissions that cannot be confirmed.
-8. Keep the answer clear and concise.
-
+10. Keep the answer clear and concise.
 USER QUESTION:
 {question}
 
@@ -95,7 +97,9 @@ RETRIEVED DOCUMENT CHUNKS:
 KNOWLEDGE GRAPH CONTEXT:
 {json.dumps(graph_context, indent=2, ensure_ascii=False)}
 
-Provide the final answer with supporting source references.
+Provide the final answer with supporting document and
+graph entity references. Only cite entities present in
+the supplied knowledge graph context.
 """
 
             answer = self.gemini_service.generate_answer(prompt)

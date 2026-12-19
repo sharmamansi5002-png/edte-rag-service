@@ -1,4 +1,4 @@
-"""Unit tests for the hybrid retrieval pipeline."""
+﻿"""Unit tests for the hybrid retrieval pipeline."""
 
 from unittest.mock import MagicMock, patch
 
@@ -154,3 +154,31 @@ def test_passes_custom_search_and_graph_parameters(
         chunk_urns=["urn:chunk:test:0"],
         hops=2,
     )
+
+def test_prompt_requires_explicit_graph_entity_citations(
+    retriever: HybridRetriever,
+    mock_services: dict[str, MagicMock],
+) -> None:
+    mock_services["embedding"].embed_text.return_value = [0.1, 0.2]
+    mock_services["vector"].search.return_value = [
+        {
+            "chunk_urn": "urn:chunk:finance:0",
+            "text": "Interns cannot modify invoices.",
+        }
+    ]
+    mock_services["graph"].expand.return_value = [
+        {
+            "entity_urn": "urn:resource:finance:table:invoices",
+            "entity_name": "Invoices",
+        }
+    ]
+    mock_services["gemini"].generate_answer.return_value = "Test answer"
+
+    retriever.retrieve("Can interns modify invoices?")
+
+    prompt = mock_services["gemini"].generate_answer.call_args.args[0]
+
+    assert "[Entity: entity_urn]" in prompt
+    assert "[Source: chunk_urn]" in prompt
+    assert "Never invent or modify an entity URN" in prompt
+    assert "Only cite entities present" in prompt
