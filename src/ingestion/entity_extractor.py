@@ -26,6 +26,7 @@ def extract_entities(text: str) -> dict[str, Any]:
         ),
     }
 
+    # Extract systems
     system_matches = list(patterns["systems"].finditer(text))
 
     systems = [
@@ -43,6 +44,7 @@ def extract_entities(text: str) -> dict[str, Any]:
         key=str.casefold,
     )
 
+    # Extract resources and associate them with systems
     resource_matches = list(patterns["resources"].finditer(text))
 
     resources = []
@@ -72,14 +74,22 @@ def extract_entities(text: str) -> dict[str, Any]:
         else:
             system_name = ""
 
-        resource_details.append({
-            "system": system_name,
-            "type": resource_type,
-            "name": name,
-        })
+        resource_details.append(
+            {
+                "system": system_name,
+                "type": resource_type,
+                "name": name,
+            }
+        )
 
+    # Extract roles and actors
     roles = [
-        re.sub(r"^The\s+", "", role, flags=re.IGNORECASE).strip()
+        re.sub(
+            r"^The\s+",
+            "",
+            role,
+            flags=re.IGNORECASE,
+        ).strip()
         for role in patterns["roles"].findall(text)
     ]
 

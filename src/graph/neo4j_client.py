@@ -7,13 +7,13 @@ from typing import Any
 from dotenv import load_dotenv
 from neo4j import Driver, GraphDatabase
 
-from src.retrieval.vector_search import VectorSearch
 from src.ingestion.urns import (
     actor_urn,
     resource_urn,
     role_urn,
     system_urn,
 )
+from src.retrieval.vector_search import VectorSearch
 
 
 class Neo4jClient:
@@ -28,14 +28,14 @@ class Neo4jClient:
         load_dotenv(override=True)
 
         self._uri = uri if uri is not None else (
-    os.getenv("NEO4J_URI") or "bolt://127.0.0.1:7687"
-)
-        self._username = username if username is not None else (
-    os.getenv("NEO4J_USERNAME") or "neo4j"
-)
-        self._password = password or os.getenv(
-            "NEO4J_PASSWORD", ""
+            os.getenv("NEO4J_URI") or "bolt://127.0.0.1:7687"
         )
+
+        self._username = username if username is not None else (
+            os.getenv("NEO4J_USERNAME") or "neo4j"
+        )
+
+        self._password = password or os.getenv("NEO4J_PASSWORD", "")
 
         if not self._password:
             raise ValueError("NEO4J_PASSWORD is missing.")
@@ -44,6 +44,7 @@ class Neo4jClient:
             self._uri,
             auth=(self._username, self._password),
         )
+
         self.vector_search = VectorSearch(self._driver)
 
     @property
@@ -69,14 +70,19 @@ class Neo4jClient:
         queries = [
             "CREATE CONSTRAINT document_urn IF NOT EXISTS "
             "FOR (n:Document) REQUIRE n.urn IS UNIQUE",
+
             "CREATE CONSTRAINT chunk_urn IF NOT EXISTS "
             "FOR (n:DocumentChunk) REQUIRE n.urn IS UNIQUE",
+
             "CREATE CONSTRAINT system_urn IF NOT EXISTS "
             "FOR (n:System) REQUIRE n.urn IS UNIQUE",
+
             "CREATE CONSTRAINT resource_urn IF NOT EXISTS "
             "FOR (n:Resource) REQUIRE n.urn IS UNIQUE",
+
             "CREATE CONSTRAINT role_urn IF NOT EXISTS "
             "FOR (n:Role) REQUIRE n.urn IS UNIQUE",
+
             "CREATE CONSTRAINT actor_urn IF NOT EXISTS "
             "FOR (n:Actor) REQUIRE n.urn IS UNIQUE",
         ]
@@ -131,6 +137,7 @@ class Neo4jClient:
     ) -> None:
         """Store graph data in one transaction."""
 
+        # Store the document node.
         tx.run(
             """
             MERGE (d:Document {urn: $urn})
@@ -142,7 +149,7 @@ class Neo4jClient:
             uri=uri,
         ).consume()
 
-        # Remove old entity links and obsolete chunks for this document.
+        # Remove old entity links and obsolete chunks.
         tx.run(
             """
             MATCH (d:Document {urn: $urn})-[rel:CONTAINS]->(c:DocumentChunk)
@@ -156,9 +163,10 @@ class Neo4jClient:
             """,
             urn=document_urn,
         ).consume()
-        
+
         chunk_urns = [chunk["urn"] for chunk in chunks]
 
+        # Store document chunks and their embeddings.
         for chunk in chunks:
             tx.run(
                 """
@@ -177,7 +185,7 @@ class Neo4jClient:
                 document_urn=document_urn,
             ).consume()
 
-                # Store systems, roles, and actors.
+        # Store systems, roles, and actors.
         entity_specs = [
             ("systems", "System", system_urn),
             ("roles", "Role", role_urn),

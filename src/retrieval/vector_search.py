@@ -9,12 +9,14 @@ class VectorSearch:
     """Search document chunks using their stored embeddings."""
 
     INDEX_NAME = "chunk_embedding"
+    VECTOR_DIMENSIONS = 384
 
     def __init__(self, driver: Driver) -> None:
         self.driver = driver
 
     def create_index(self) -> None:
         """Create a vector index for 384-dimensional embeddings."""
+
         query = """
         CREATE VECTOR INDEX chunk_embedding IF NOT EXISTS
         FOR (c:DocumentChunk) ON (c.embedding)
@@ -25,6 +27,7 @@ class VectorSearch:
             }
         }
         """
+
         with self.driver.session() as session:
             session.run(query).consume()
 
@@ -34,8 +37,15 @@ class VectorSearch:
         top_k: int = 5,
     ) -> list[dict[str, Any]]:
         """Find the most similar document chunks."""
+
         if top_k <= 0:
             raise ValueError("top_k must be greater than zero.")
+
+        if len(query_embedding) != self.VECTOR_DIMENSIONS:
+            raise ValueError(
+                f"Expected a {self.VECTOR_DIMENSIONS}-dimensional embedding, "
+                f"but received {len(query_embedding)} dimensions."
+            )
 
         query = """
         CALL db.index.vector.queryNodes(
@@ -57,4 +67,5 @@ class VectorSearch:
                 top_k=top_k,
                 query_embedding=query_embedding,
             )
+
             return [record.data() for record in result]

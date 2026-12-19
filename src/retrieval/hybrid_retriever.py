@@ -1,4 +1,5 @@
-"""Combine vector search, graph expansion, and Gemini answer generation."""
+"""Hybrid retrieval using vector search, Neo4j and configurable LLMs."""
+
 
 import json
 from typing import Any
@@ -12,7 +13,7 @@ from src.llm.gemini_service import GeminiService
 
 
 class HybridRetriever:
-    """Retrieve relevant chunks, expand graph context, and generate answers."""
+    """Combine semantic search, graph expansion and LLM generation."""
 
     def __init__(self, driver: Driver) -> None:
         self.embedding_service = EmbeddingService()
@@ -26,7 +27,7 @@ class HybridRetriever:
         top_k: int = 5,
         expand_graph_hops: int = 1,
     ) -> dict[str, Any]:
-        """Retrieve information and generate an answer using Gemini."""
+        """Retrieve relevant information and generate a grounded answer."""
 
         if not question.strip():
             raise ValueError("Question cannot be empty.")
@@ -37,43 +38,53 @@ class HybridRetriever:
         if expand_graph_hops not in (1, 2):
             raise ValueError("Graph expansion hops must be 1 or 2.")
 
-        # Step 1: Convert the question into an embedding.
+        # 1. Generate question embedding.
         query_embedding = self.embedding_service.embed_text(question)
 
-        # Step 2: Find relevant document chunks.
+        # 2. Perform semantic vector search.
         sources = self.vector_search.search(
             query_embedding=query_embedding,
             top_k=top_k,
         )
 
-        # Step 3: Extract the chunk URNs.
+        # 3. Extract retrieved chunk identifiers.
         chunk_urns = [
             source["chunk_urn"]
             for source in sources
         ]
 
-        # Step 4: Expand the graph around those chunks.
+        # 4. Expand the Neo4j knowledge graph.
         graph_context = self.graph_expansion.expand(
             chunk_urns=chunk_urns,
             hops=expand_graph_hops,
         )
 
-        # Step 5: Prepare the retrieved information for Gemini.
+        # 5. Generate an evidence-grounded answer.
         if not sources:
             answer = (
-                "I could not find relevant information in the indexed documents."
+                "I could not find relevant information "
+                "in the indexed documents."
             )
+
         else:
             prompt = f"""
-You are a helpful assistant answering questions about technical systems.
+You are an assistant answering questions about technical systems.
 
-Answer the user's question using ONLY the retrieved document chunks
-and graph context below.
+Answer the user's question using only the supplied evidence.
 
-If the information is not available in the provided context,
-clearly say that it could not be found.
+IMPORTANT RULES:
 
-Do not invent facts.
+1. Do not invent information or permissions.
+2. Clearly state when information is unavailable.
+3. Use the retrieved document chunks as evidence.
+4. Use the knowledge graph to explain relationships
+   between systems, resources, roles and actors.
+5. Mention relevant entity names from the graph context.
+6. Include supporting chunk URNs in your answer
+   using the format [Source: chunk_urn].
+7. Distinguish explicitly stated permissions from
+   permissions that cannot be confirmed.
+8. Keep the answer clear and concise.
 
 USER QUESTION:
 {question}
@@ -81,15 +92,15 @@ USER QUESTION:
 RETRIEVED DOCUMENT CHUNKS:
 {json.dumps(sources, indent=2, ensure_ascii=False)}
 
-GRAPH CONTEXT:
+KNOWLEDGE GRAPH CONTEXT:
 {json.dumps(graph_context, indent=2, ensure_ascii=False)}
 
-Provide a clear and concise answer.
+Provide the final answer with supporting source references.
 """
 
             answer = self.gemini_service.generate_answer(prompt)
 
-        # Step 6: Return the answer and supporting information.
+        # 6. Return answer, document evidence and graph context.
         return {
             "answer": answer,
             "sources": sources,

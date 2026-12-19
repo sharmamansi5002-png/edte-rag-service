@@ -26,3 +26,6 @@ Thumbs.db
 # Backup environment files
 .env.*
 !.env.example
+
+# Neo4j database backups
+neo4j-data-backup.tar.gz

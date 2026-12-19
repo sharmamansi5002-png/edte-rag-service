@@ -12,3 +12,6 @@ numpy
 streamlit
 
 google-genai
+
+requests
+

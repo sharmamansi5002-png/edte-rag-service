@@ -22,15 +22,18 @@ def mock_client() -> Neo4jClient:
 def test_init_uses_default_configuration() -> None:
     with (
         patch("src.graph.neo4j_client.load_dotenv"),
+        patch.dict(
+            "os.environ",
+            {"NEO4J_URI": "", "NEO4J_USERNAME": ""},
+        ),
         patch("src.graph.neo4j_client.GraphDatabase.driver") as mock_driver,
     ):
         Neo4jClient(password="test-password")
 
     mock_driver.assert_called_once_with(
-        "bolt://localhost:7687",
+        "bolt://127.0.0.1:7687",
         auth=("neo4j", "test-password"),
     )
-
 
 def test_init_raises_when_password_missing() -> None:
     with (

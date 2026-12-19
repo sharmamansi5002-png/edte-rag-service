@@ -1,3 +1,4 @@
+
 """Unit tests for Neo4j vector search."""
 
 from unittest.mock import MagicMock
@@ -19,16 +20,28 @@ def mock_driver() -> MagicMock:
     return driver
 
 
-def test_rejects_invalid_top_k(mock_driver: MagicMock) -> None:
+@pytest.fixture
+def valid_embedding() -> list[float]:
+    """Create a valid 384-dimensional mock embedding."""
+    return [0.1] * VectorSearch.VECTOR_DIMENSIONS
+
+
+def test_rejects_invalid_top_k(
+    mock_driver: MagicMock,
+    valid_embedding: list[float],
+) -> None:
     search = VectorSearch(mock_driver)
 
     with pytest.raises(ValueError, match="top_k must be greater than zero"):
-        search.search([0.1, 0.2], top_k=0)
+        search.search(valid_embedding, top_k=0)
 
     mock_driver.session.assert_not_called()
 
 
-def test_search_returns_records(mock_driver: MagicMock) -> None:
+def test_search_returns_records(
+    mock_driver: MagicMock,
+    valid_embedding: list[float],
+) -> None:
     expected = [
         {
             "chunk_urn": "urn:chunk:sample:0",
@@ -52,18 +65,18 @@ def test_search_returns_records(mock_driver: MagicMock) -> None:
     session.run.return_value = records
 
     search = VectorSearch(mock_driver)
-    result = search.search([0.1, 0.2, 0.3], top_k=2)
+    result = search.search(valid_embedding, top_k=2)
 
     assert result == expected
 
 
 def test_search_passes_correct_parameters(
     mock_driver: MagicMock,
+    valid_embedding: list[float],
 ) -> None:
     search = VectorSearch(mock_driver)
-    embedding = [0.1, 0.2, 0.3]
 
-    search.search(embedding, top_k=7)
+    search.search(valid_embedding, top_k=7)
 
     session = mock_driver.session.return_value.__enter__.return_value
     session.run.assert_called_once()
@@ -72,7 +85,7 @@ def test_search_passes_correct_parameters(
 
     assert kwargs["index_name"] == "chunk_embedding"
     assert kwargs["top_k"] == 7
-    assert kwargs["query_embedding"] == embedding
+    assert kwargs["query_embedding"] == valid_embedding
 
 
 def test_create_index_executes_query(
@@ -96,10 +109,11 @@ def test_create_index_executes_query(
 
 def test_search_uses_default_top_k(
     mock_driver: MagicMock,
+    valid_embedding: list[float],
 ) -> None:
     search = VectorSearch(mock_driver)
 
-    search.search([0.1, 0.2])
+    search.search(valid_embedding)
 
     session = mock_driver.session.return_value.__enter__.return_value
     _, kwargs = session.run.call_args
