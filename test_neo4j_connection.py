@@ -2,14 +2,19 @@
 
 import os
 
+import pytest
 from dotenv import load_dotenv
 from neo4j import GraphDatabase
 
 
+@pytest.mark.skipif(
+    os.getenv("RUN_NEO4J_CONNECTION") != "1",
+    reason="Set RUN_NEO4J_CONNECTION=1 to run the live Neo4j connection test.",
+)
 def test_neo4j_connection() -> None:
     """Verify that the application can connect to Neo4j."""
 
-    load_dotenv(override=True)
+    load_dotenv()
 
     uri = os.getenv("NEO4J_URI", "bolt://127.0.0.1:7687")
     username = os.getenv("NEO4J_USERNAME", "neo4j")

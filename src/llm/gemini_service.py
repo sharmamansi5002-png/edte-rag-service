@@ -43,15 +43,15 @@ class GeminiService:
         """Generate an answer using the selected provider."""
 
         if self.provider == "gemini":
-            response = self.client.models.generate_content(
+            gemini_response = self.client.models.generate_content(
                 model=self.model,
                 contents=prompt,
             )
 
-            answer = response.text
+            answer = gemini_response.text
 
         else:
-            response = requests.post(
+            ollama_response = requests.post(
                 f"{self.ollama_url.rstrip('/')}/api/generate",
                 json={
                     "model": self.model,
@@ -60,8 +60,8 @@ class GeminiService:
                 },
                 timeout=120,
             )
-            response.raise_for_status()
-            answer = response.json().get("response", "")
+            ollama_response.raise_for_status()
+            answer = ollama_response.json().get("response", "")
 
         if not answer:
             return "No answer was generated."

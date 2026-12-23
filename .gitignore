@@ -29,3 +29,10 @@ Thumbs.db
 
 # Neo4j database backups
 neo4j-data-backup.tar.gz
+
+# Generated graph visualization
+graph_test.html
+knowledge_graph.html
+
+# Generated visualization assets
+lib/

@@ -25,7 +25,7 @@ class Neo4jClient:
         username: str | None = None,
         password: str | None = None,
     ) -> None:
-        load_dotenv(override=True)
+        load_dotenv()
 
         self._uri = uri if uri is not None else (
             os.getenv("NEO4J_URI") or "bolt://127.0.0.1:7687"
@@ -85,6 +85,9 @@ class Neo4jClient:
 
             "CREATE CONSTRAINT actor_urn IF NOT EXISTS "
             "FOR (n:Actor) REQUIRE n.urn IS UNIQUE",
+
+            "CREATE CONSTRAINT process_step_urn IF NOT EXISTS "
+"FOR (n:ProcessStep) REQUIRE n.urn IS UNIQUE",
         ]
 
         with self._driver.session() as session:

@@ -11,6 +11,7 @@ RUN pip install --no-cache-dir --upgrade pip && pip install --no-cache-dir -r re
 
 COPY src ./src
 COPY ui ./ui
+COPY docs ./docs
 
 EXPOSE 8000
 EXPOSE 8501

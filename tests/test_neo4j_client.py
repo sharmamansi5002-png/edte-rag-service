@@ -90,7 +90,7 @@ def test_create_constraints(mock_client: Neo4jClient) -> None:
 
     mock_client.create_constraints()
 
-    assert session.run.call_count == 6
+    assert session.run.call_count == 7
 
 
 @pytest.mark.parametrize(
